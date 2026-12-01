@@ -1,0 +1,36 @@
+# Garde-fou : sans GitHub Pro, on ne peut pas BLOQUER un push direct sur main
+# dans un dépôt privé. Ce workflow le DÉTECTE : si un commit arrive sur main
+# sans venir d'une PR mergée, le run échoue (croix rouge) et une issue est ouverte.
+name: main-guard
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+
+jobs:
+  check-origin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Le commit vient-il d'une PR ?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # laisse à GitHub le temps d'associer le commit de merge à sa PR
+          sleep 15
+          count=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq 'map(select(.merged_at != null)) | length')
+          if [ "$count" = "0" ]; then
+            gh issue create --repo "$REPO" \
+              --title "Push direct sur main par @$ACTOR (${SHA:0:7})" \
+              --body "Le commit $SHA a été poussé sur main sans passer par une pull request. Voir CONTRIBUTING.md. L'auteur explique pourquoi en commentaire, puis on ferme l'issue."
+            echo "::error::Push direct sur main détecté (commit $SHA par $ACTOR)"
+            exit 1
+          fi
+          echo "OK : commit issu d'une PR mergée."

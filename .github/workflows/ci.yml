@@ -1,0 +1,34 @@
+# CI : lancée sur chaque PR et sur chaque push vers main.
+# Stack : PHP (src/), Dockerfile, docker-compose.yml + init.sql
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-lint:
+    name: php-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+      - name: Vérifie la syntaxe de tous les fichiers PHP
+        run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
+
+  docker:
+    name: docker-build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valide docker-compose.yml
+        run: docker compose config -q
+      - name: Construit l'image
+        run: docker build -t projet-devops:${{ github.sha }} .
