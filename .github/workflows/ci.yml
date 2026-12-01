@@ -1,6 +1,5 @@
 # CI : lancée sur chaque PR et sur chaque push vers main.
-# Hypothèse : front dans frontend/ (npm), back dans backend/ (Maven wrapper).
-# Adapte les chemins et commandes si votre arbo est différente.
+# Stack : PHP (src/), Dockerfile, docker-compose.yml + init.sql
 name: CI
 
 on:
@@ -13,36 +12,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  front:
-    name: build-front
+  php-lint:
+    name: php-lint
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: shivammathur/setup-php@v2
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run lint --if-present
-      - run: npm test --if-present
-      - run: npm run build
+          php-version: "8.3"
+      - name: Vérifie la syntaxe de tous les fichiers PHP
+        run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
 
-  back:
-    name: build-back
+  docker:
+    name: docker-build
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: maven
-      - run: chmod +x mvnw
-      - run: ./mvnw -B verify
+      - name: Valide docker-compose.yml
+        run: docker compose config -q
+      - name: Construit l'image
+        run: docker build -t projet-devops:${{ github.sha }} .
