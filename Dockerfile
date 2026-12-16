@@ -25,6 +25,11 @@ COPY docker/apache.conf /etc/apache2/conf-enabled/zz-app.conf
 # Le code appartient à root : l'utilisateur www-data peut le lire, pas le modifier.
 COPY src/ /var/www/html/
 
+# Version du schéma de base attendu par ce code (voir src/app/Core/Schema.php).
+# scripts/deploy.ps1 refuse une image dont le schéma est plus ancien que celui de la base.
+# À incrémenter à chaque migration incompatible avec la version précédente.
+LABEL org.taskflow.schema-version="2"
+
 # Version affichée par /health et dans l'en-tête. Déclarée après le code
 # pour que changer de version n'invalide pas le cache des couches précédentes.
 ARG APP_VERSION=dev
