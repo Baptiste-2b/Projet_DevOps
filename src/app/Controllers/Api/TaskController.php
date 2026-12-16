@@ -60,4 +60,14 @@ final class TaskController extends ApiController
         $tasks->update($id, $data);
         $this->ok($tasks->find($id));
     }
+
+    /** DELETE /api/tasks/{id} */
+    public function destroy(int $id): void
+    {
+        $this->guard(true);
+        if (!(new Task())->delete($id)) {
+            $this->fail('Cette tâche n’existe pas.', 404);
+        }
+        $this->ok(['id' => $id, 'deleted' => true]);
+    }
 }
