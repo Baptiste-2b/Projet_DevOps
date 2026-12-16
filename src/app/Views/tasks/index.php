@@ -3,6 +3,7 @@
  * @var string $csrfToken
  * @var array<string, string> $columns
  * @var array<string, list<array<string, mixed>>> $tasks
+ * @var array<string, string> $priorities
  * @var list<array{id: int, name: string, email: string}> $users
  * @var int $currentUserId
  */
@@ -20,6 +21,11 @@
     <form class="task-form" method="POST" action="/tasks">
         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
         <input type="text" name="title" placeholder="Titre de la tâche" maxlength="255" required>
+        <select name="priority" aria-label="Importance">
+            <?php foreach ($priorities as $priority => $priorityLabel): ?>
+                <option value="<?= h($priority) ?>" <?= $priority === 'medium' ? 'selected' : '' ?>><?= h($priorityLabel) ?></option>
+            <?php endforeach; ?>
+        </select>
         <fieldset class="assignee-picker">
             <legend>Personnes assignées</legend>
             <div class="assignee-options">
@@ -60,6 +66,7 @@
                             <p class="task-description"><?= h($task['description']) ?></p>
                         <?php endif; ?>
                         <div class="task-meta">
+                            <span class="badge priority-badge priority-<?= h($task['priority']) ?>"><?= h($task['priority_label']) ?></span>
                             <span class="badge">Assignée à <?= h($task['assignee_name'] ?: 'personne') ?></span>
                             <span>Créée par <?= h($task['creator_name'] ?: 'Ancien compte') ?></span>
                         </div>

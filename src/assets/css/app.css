@@ -14,7 +14,7 @@ h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 34px); letter-spacing: -1px; }
 .create-panel { padding: 20px; margin-bottom: 24px; }
 h2 { margin: 0 0 16px; font-size: 17px; }
 .task-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, .8fr) auto; gap: 12px; align-items: start; }
-.task-form .assignee-picker { grid-column: 2 / 4; }
+.task-form .assignee-picker { grid-column: 3 / 4; }
 .task-form textarea { grid-column: 1 / 4; min-height: 72px; resize: vertical; }
 input, textarea, select { width: 100%; padding: 11px 12px; color: var(--ink); background: white; border: 1px solid #cbd5e1; border-radius: 7px; }
 input[type="checkbox"] { width: auto; padding: 0; accent-color: var(--blue); }
@@ -50,6 +50,11 @@ input:focus, textarea:focus, select:focus { outline: 3px solid #3157d522; border
 .assignee-option { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; color: var(--ink) !important; font-size: 12px !important; font-weight: 400 !important; cursor: pointer; }
 .assignee-option input { flex: 0 0 auto; margin: 0; }
 .badge { padding: 4px 8px; border-radius: 20px; background: #eef2ff; color: #3949ab; }
+.priority-badge { font-weight: 700; }
+.priority-low { background: #e7f4ed; color: #236445; }
+.priority-medium { background: #eaf0fb; color: #3157a4; }
+.priority-high { background: #fff3d6; color: #8a5a00; }
+.priority-urgent { background: #fde8e8; color: #a33232; }
 .empty { margin: 12px 2px; color: #94a3b8; font-size: 13px; text-align: center; }
 .dragging { opacity: .45; }
 .drag-over { background: #dfe8ff; }
