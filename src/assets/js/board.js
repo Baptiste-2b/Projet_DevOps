@@ -139,6 +139,15 @@ document.querySelectorAll('[data-edit-task]').forEach(button => {
     });
 });
 
+document.querySelectorAll('[data-delete-task]').forEach(form => {
+    form.addEventListener('submit', event => {
+        const title = form.dataset.taskTitle;
+        if (!window.confirm(`Supprimer la tâche « ${title} » ? Cette action est irréversible.`)) {
+            event.preventDefault();
+        }
+    });
+});
+
 document.querySelector('[data-close-task-dialog]')?.addEventListener('click', () => taskDialog.close());
 
 taskEditForm?.addEventListener('submit', async event => {
