@@ -78,6 +78,10 @@
                         </div>
                         <div class="task-card-actions">
                             <button class="task-edit-button" type="button" data-edit-task="<?= (int) $task['id'] ?>">Modifier</button>
+                            <form class="inline-form" method="POST" action="/tasks/<?= (int) $task['id'] ?>/delete" data-delete-task data-task-title="<?= h($task['title']) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+                                <button class="task-delete-button" type="submit">Supprimer</button>
+                            </form>
                         </div>
                     </article>
                 <?php endforeach; ?>
