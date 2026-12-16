@@ -33,19 +33,8 @@ function jsonResponse(array $body, int $status = 200): void
     exit;
 }
 
-$dbHost = getenv('DB_HOST') ?: 'db';
-$dbName = getenv('DB_NAME') ?: 'task_db';
-$dbUser = getenv('DB_USER') ?: 'task_app';
-$dbPassword = getenv('DB_PASSWORD') ?: 'task_app_password';
-$pdo = new PDO(
-    "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4",
-    $dbUser,
-    $dbPassword,
-    [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]
-);
+require __DIR__ . '/lib/db.php';
+$pdo = dbConnect();
 
 $pdo->exec(
     "CREATE TABLE IF NOT EXISTS users (
@@ -262,6 +251,7 @@ if ($loggedIn) {
         .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px max(24px, calc((100% - 1380px) / 2)); background: #fff; border-bottom: 1px solid var(--line); }
         .brand { font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
         .brand span { color: var(--blue); }
+        .brand .version { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: #dfe1e6; color: #42526e; font-size: 12px; font-weight: 600; letter-spacing: 0; vertical-align: middle; }
         .user-menu { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 14px; }
         .page { width: min(1380px, calc(100% - 48px)); margin: 34px auto; }
         .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; }
@@ -307,7 +297,7 @@ if ($loggedIn) {
 </head>
 <body>
 <header class="topbar">
-    <div class="brand">Task<span>flow</span></div>
+    <div class="brand">Task<span>flow</span><small class="version" title="Version déployée"><?= h(appVersion()) ?></small></div>
     <?php if ($loggedIn): ?>
         <div class="user-menu">
             <span>Connecté·e en tant que <strong><?= h($_SESSION['user_name']) ?></strong></span>
