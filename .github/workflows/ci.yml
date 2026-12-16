@@ -110,8 +110,8 @@ jobs:
           docker compose -f docker-compose.yml up -d --no-build --wait --wait-timeout 120
           health="$(curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 2 http://localhost:8080/health)"
           echo "/health → $health"
-          echo "$health" | jq -e --arg v "$EXPECTED_VERSION" '.status == "ok" and .database == "ok" and .version == $v'
-          curl --fail --silent --show-error -o /dev/null http://localhost:8080/login.php
+          echo "$health" | jq -e --arg v "$EXPECTED_VERSION" '.status == "ok" and .database == "ok" and .schema == "ok" and .version == $v'
+          curl --fail --silent --show-error -o /dev/null http://localhost:8080/login
           echo "✅ Application et base opérationnelles"
 
       - name: Logs des conteneurs (en cas d'échec)
