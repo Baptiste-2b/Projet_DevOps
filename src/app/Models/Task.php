@@ -105,6 +105,14 @@ final class Task
         }
     }
 
+    /** Supprime la tâche (ses assignations partent avec, par ON DELETE CASCADE) ; false si elle n'existait pas. */
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM tasks WHERE id = ?');
+        $stmt->execute([$id]);
+        return $stmt->rowCount() > 0;
+    }
+
     /** Convertit une date SQL (UTC) en ISO 8601, ex. 2026-12-16T14:05:37+00:00. */
     public static function isoDate(?string $value): ?string
     {
