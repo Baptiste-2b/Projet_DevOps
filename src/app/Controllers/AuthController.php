@@ -60,14 +60,10 @@ final class AuthController extends Controller
         $password = $this->input('password');
         $users = new User();
 
-        $error = match (true) {
-            $name === '' || strlen($name) > 80 || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)
-                => 'Indiquez un nom (80 caractères maximum) et une adresse e-mail valide.',
-            strlen($password) < 8 => 'Le mot de passe doit contenir au moins 8 caractères.',
-            $password !== $this->input('password_confirm') => 'Les mots de passe ne correspondent pas.',
-            $users->emailExists($email) => 'Un compte existe déjà avec cette adresse e-mail.',
-            default => '',
-        };
+        // Règles (nom, e-mail, longueur du mot de passe, confirmation) : lib/validation.php,
+        // testées par PHPUnit. Seule l'unicité de l'e-mail demande la base.
+        $error = \validateRegistration($name, $email, $password, $this->input('password_confirm'))
+            ?? ($users->emailExists($email) ? 'Un compte existe déjà avec cette adresse e-mail.' : '');
         if ($error !== '') {
             $this->render('auth/register', $view + ['error' => $error]);
             return;
