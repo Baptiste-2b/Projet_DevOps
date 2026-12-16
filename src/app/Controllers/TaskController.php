@@ -75,6 +75,21 @@ final class TaskController extends Controller
         $this->json(['success' => true]);
     }
 
+    /** POST /tasks/{id}/delete : suppression depuis un formulaire HTML (champ caché csrf_token). */
+    public function destroy(int $id): void
+    {
+        $this->requireLogin();
+        if (!$this->hasValidFormCsrf()) {
+            $this->showBoard('Votre session a expiré. Rechargez la page puis réessayez.', 403);
+            return;
+        }
+        if (!(new Task())->delete($id)) {
+            $this->showBoard('Cette tâche n’existe plus.', 404);
+            return;
+        }
+        $this->redirect('/');
+    }
+
     private function showBoard(string $error = '', int $status = 200): void
     {
         $columns = [];
