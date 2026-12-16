@@ -1,0 +1,2 @@
+# Code interne : jamais accessible directement depuis le navigateur.
+Require all denied

@@ -27,7 +27,7 @@ cp .env.example .env          # puis choisir un mot de passe dans .env
 docker compose up -d --build
 ```
 
-- Application : http://localhost:8080. Créez un compte depuis la page d'inscription.
+- Application : http://localhost:8080 → page de connexion. Créez un compte via « Créer un compte » (/register).
 - Santé : http://localhost:8080/health → `{"status":"ok","version":"dev","database":"ok"}`
 
 En local, `src/` est monté dans le conteneur (`docker-compose.override.yml`) : les modifications PHP sont visibles sans rebuild.
@@ -71,14 +71,48 @@ docker run --rm -v "$PWD:/app" -w /app php:8.3-cli php phpunit.phar --testdox
 
 ```text
 .
-├── src/                      # application PHP (index.php, health.php, lib/)
+├── src/                      # racine web de l'application (voir ci-dessous)
 ├── tests/                    # tests PHPUnit
 ├── docker/apache.conf        # configuration Apache de l'image
 ├── Dockerfile                # image non-root avec HEALTHCHECK
 ├── docker-compose.yml        # stack de dev et du test d'intégration
 ├── deploy/                   # stacks de prod et de supervision
 ├── scripts/                  # deploy.ps1, backup.sh, restore.sh
-├── init.sql                  # schéma initial de la base
+├── init.sql                  # schéma initial de la base (dev)
 ├── .github/workflows/        # ci, deploy, release, rollback, main-guard
-└── docs/                     # documentation du projet
+└── docs/                     # documentation du projet (dont API_FRONTEND.md)
 ```
+
+## Architecture de l'application (MVC)
+
+```text
+src/
+├── .htaccess               # redirige toute URL inconnue vers index.php
+├── index.php               # front controller : toutes les requêtes passent ici
+├── health.php              # route /health (application + base + schéma)
+├── lib/                    # connexion à la base, règles de validation testées
+├── assets/                 # CSS et JavaScript (glisser-déposer)
+├── config/                 # (accès web interdit) config.php, routes.php
+└── app/                    # (accès web interdit)
+    ├── bootstrap.php       # autoloader, helpers, démarrage de session
+    ├── Core/               # mini-framework : Router, Controller, View, Database, Schema, Session
+    ├── Controllers/        # AuthController, TaskController, Api/ (API JSON)
+    ├── Models/             # User, Task, Column (requêtes SQL)
+    ├── Services/           # TaskValidator (validation des tâches)
+    └── Views/              # templates PHP (layout, auth, tasks)
+```
+
+| Méthode | URL | Action |
+|---|---|---|
+| GET | `/` | tableau Kanban (connexion requise) |
+| POST | `/tasks` | créer une tâche |
+| POST | `/tasks/status` | déplacer une tâche vers une colonne (JSON) |
+| POST | `/tasks/{id}/delete` | supprimer une tâche |
+| GET/POST | `/login`, `/register` | connexion, inscription |
+| POST | `/logout` | déconnexion |
+| GET | `/health` | santé : application, base et schéma |
+| … | `/api/...` | API JSON : tableau, colonnes, tâches (voir [docs/API_FRONTEND.md](docs/API_FRONTEND.md)) |
+
+Pour ajouter une page : déclarez la route dans `config/routes.php`, ajoutez la méthode dans un contrôleur, puis créez la vue dans `app/Views/`.
+
+Le schéma de la base est créé et migré automatiquement par `app/Core/Schema.php` à la première connexion.

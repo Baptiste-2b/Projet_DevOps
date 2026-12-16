@@ -1,0 +1,84 @@
+:root { color-scheme: light; --ink: #172b4d; --muted: #64748b; --blue: #3157d5; --line: #e2e8f0; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #f5f7fb; color: var(--ink); font-family: Inter, "Segoe UI", sans-serif; }
+button, input, textarea, select { font: inherit; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px max(24px, calc((100% - 1380px) / 2)); background: #fff; border-bottom: 1px solid var(--line); }
+.brand { font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
+.brand span { color: var(--blue); }
+.user-menu { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 14px; }
+.page { width: min(1380px, calc(100% - 48px)); margin: 34px auto; }
+.page-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; }
+h1 { margin: 0 0 6px; font-size: clamp(26px, 4vw, 34px); letter-spacing: -1px; }
+.subtitle { margin: 0; color: var(--muted); }
+.panel, .auth-card { background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 3px 12px #172b4d0a; }
+.create-panel { padding: 20px; margin-bottom: 24px; }
+h2 { margin: 0 0 16px; font-size: 17px; }
+.task-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, .8fr) auto; gap: 12px; align-items: start; }
+.task-form .assignee-picker { grid-column: 3 / 4; }
+.task-form textarea { grid-column: 1 / 4; min-height: 72px; resize: vertical; }
+input, textarea, select { width: 100%; padding: 11px 12px; color: var(--ink); background: white; border: 1px solid #cbd5e1; border-radius: 7px; }
+input[type="checkbox"] { width: auto; padding: 0; accent-color: var(--blue); }
+input:focus, textarea:focus, select:focus { outline: 3px solid #3157d522; border-color: var(--blue); }
+.button { display: inline-flex; justify-content: center; align-items: center; padding: 11px 16px; border: 0; border-radius: 7px; background: var(--blue); color: white; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.button:hover { background: #2445b5; }
+.button-secondary { padding: 8px 12px; background: white; color: var(--ink); border: 1px solid var(--line); }
+.button-secondary:hover { background: #f8fafc; }
+.inline-form { display: inline; }
+.kanban-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; align-items: start; }
+.column { min-height: 370px; padding: 14px; border-radius: 10px; background: #edf1f7; border: 1px solid #e6ebf2; transition: background .15s ease; }
+.column-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; padding: 3px 2px 12px; border-bottom: 1px solid #dce3ed; }
+.column-header h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.column-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.column-action { padding: 4px 6px; border: 1px solid #d4dce8; border-radius: 5px; background: #fff; color: var(--ink); font-size: 11px; cursor: pointer; }
+.column-action:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.column-action:disabled { opacity: .45; cursor: not-allowed; }
+.column-action-danger { color: #a33232; }
+.count { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #dce5f4; color: #475569; font-size: 12px; }
+.task-list { display: flex; flex-direction: column; gap: 10px; min-height: 300px; }
+.task-card { padding: 14px; background: white; border: 1px solid #e4e9f1; border-radius: 8px; box-shadow: 0 2px 5px #172b4d0b; cursor: grab; }
+.task-card:active { cursor: grabbing; }
+.task-title { margin-bottom: 7px; font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
+.task-description { margin: 0 0 12px; color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 11px; }
+.task-dates { display: grid; gap: 3px; margin-top: 9px; color: var(--muted); font-size: 11px; }
+.task-card-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.task-edit-button { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--blue); font-size: 12px; font-weight: 650; cursor: pointer; }
+.task-edit-button:hover { border-color: var(--blue); }
+.task-delete-button { padding: 4px 8px; border: 1px solid #f1caca; border-radius: 5px; background: #fff; color: #a33232; font-size: 12px; font-weight: 650; cursor: pointer; }
+.task-delete-button:hover { border-color: #a33232; background: #fff7f7; }
+.assignee-picker { min-width: 0; margin: 0; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; }
+.assignee-picker legend { padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.assignee-options { display: flex; flex-wrap: wrap; gap: 8px 14px; max-height: 120px; overflow: auto; }
+.assignee-option { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; color: var(--ink) !important; font-size: 12px !important; font-weight: 400 !important; cursor: pointer; }
+.assignee-option input { flex: 0 0 auto; margin: 0; }
+.badge { padding: 4px 8px; border-radius: 20px; background: #eef2ff; color: #3949ab; }
+.priority-badge { font-weight: 700; }
+.priority-low { background: #e7f4ed; color: #236445; }
+.priority-medium { background: #eaf0fb; color: #3157a4; }
+.priority-high { background: #fff3d6; color: #8a5a00; }
+.priority-urgent { background: #fde8e8; color: #a33232; }
+.empty { margin: 12px 2px; color: #94a3b8; font-size: 13px; text-align: center; }
+.dragging { opacity: .45; }
+.drag-over { background: #dfe8ff; }
+.alert { margin-bottom: 16px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; }
+.column-dialog, .task-dialog { width: min(480px, calc(100% - 32px)); max-height: min(90vh, 760px); overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); box-shadow: 0 18px 60px #172b4d33; }
+.column-dialog::backdrop, .task-dialog::backdrop { background: #172b4d66; }
+.column-dialog-form, .task-edit-form { display: grid; gap: 14px; padding: 22px; }
+.column-dialog-form h2, .task-edit-form h2 { margin: 0; }
+.column-dialog-form label, .task-edit-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.task-edit-form textarea { min-height: 100px; resize: vertical; }
+.column-dialog-description { margin: 0; color: var(--muted); line-height: 1.5; }
+.column-delete-options[hidden], .column-name-field[hidden], .column-dialog-error[hidden] { display: none; }
+.column-dialog-error, .task-dialog-error { margin: 0; color: #991b1b; font-size: 13px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.button-danger { background: #a33232; }
+.button-danger:hover { background: #842626; }
+.auth-layout { max-width: 460px; margin: 64px auto; }
+.auth-card { padding: 24px; }
+.auth-card h1 { font-size: 24px; margin-bottom: 8px; }
+.auth-card p { color: var(--muted); line-height: 1.5; }
+.auth-card form { display: grid; gap: 12px; margin-top: 20px; }
+.auth-link { margin: 18px 0 0; text-align: center; font-size: 14px; }
+.auth-link a { color: var(--blue); font-weight: 700; }
+@media (max-width: 850px) { .task-form { grid-template-columns: 1fr 1fr; } .task-form .assignee-picker, .task-form textarea { grid-column: 1 / -1; } .kanban-board { grid-template-columns: 1fr; } .column { min-height: 220px; } .task-list { min-height: 130px; } }
+@media (max-width: 560px) { .topbar { padding: 14px 18px; } .page { width: calc(100% - 32px); margin: 24px auto; } .page-heading { align-items: start; flex-direction: column; } .task-form { grid-template-columns: 1fr; } .task-form .assignee-picker, .task-form textarea { grid-column: auto; } .auth-layout { margin: 24px auto; } .user-menu { gap: 8px; } .column-header { align-items: flex-start; flex-direction: column; } }
