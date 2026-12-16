@@ -19,7 +19,7 @@
 </head>
 <body>
 <header class="topbar">
-    <div class="brand">Task<span>flow</span></div>
+    <div class="brand">Task<span>flow</span><small class="version" title="Version déployée"><?= h(appVersion()) ?></small></div>
     <?php if ($userName !== null): ?>
         <div class="user-menu">
             <span>Connecté·e en tant que <strong><?= h($userName) ?></strong></span>
