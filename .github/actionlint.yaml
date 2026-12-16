@@ -1,0 +1,4 @@
+# Configuration de actionlint (vérification des workflows)
+self-hosted-runner:
+  labels:
+    - deploy

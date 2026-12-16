@@ -1,0 +1,34 @@
+# Rollback : redéploie une version DÉJÀ publiée sur GHCR, sans rebuild ni tests
+# (elle les a passés au moment de sa publication). Durée visée : moins d'une minute.
+# Lancement : Actions → rollback → Run workflow, ou
+#   gh workflow run rollback.yml -f version=v1.0.0 -f target=prod
+name: rollback
+
+run-name: "Rollback ${{ inputs.target }} → ${{ inputs.version }} (par ${{ github.actor }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à remettre en service (ex. v1.0.0 ou sha-abc1234)"
+        required: true
+        type: string
+      target:
+        description: "Environnement"
+        required: true
+        default: prod
+        type: choice
+        options: [prod, staging]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  rollback:
+    name: Rollback
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ inputs.version }}
+      target: ${{ inputs.target }}
+    secrets: inherit

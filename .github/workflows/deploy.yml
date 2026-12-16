@@ -1,0 +1,68 @@
+# Workflow réutilisable : déploie UNE version déjà publiée sur GHCR.
+# Appelé par ci.yml (staging sur PR, prod sur main), release.yml et rollback.yml.
+# Il tourne sur le runner self-hosted installé sur la machine cible.
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Version à déployer (v1.2.3 ou sha-abc1234)"
+        required: true
+        type: string
+      target:
+        description: "prod (port 8000) ou staging (port 8001)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: ${{ inputs.target }} ← ${{ inputs.tag }}
+    runs-on: [self-hosted, windows, deploy]
+    timeout-minutes: 5
+    # Jamais d'annulation d'un déploiement en cours.
+    # prod : une seule file ; si plusieurs attendent, seul le plus récent part.
+    # staging : une file par PR, pour qu'une PR n'annule pas le déploiement d'une
+    # autre (le runner unique les exécute de toute façon l'un après l'autre).
+    concurrency:
+      group: deploy-${{ inputs.target }}-${{ inputs.target == 'staging' && github.ref || 'main' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deploy
+            scripts
+
+      - name: Connexion à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Déploiement + vérification /health (retour auto si échec)
+        # -ExecutionPolicy Bypass : Windows bloque les scripts par défaut
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          .\scripts\deploy.ps1 -Tag $env:TAG -Target $env:TARGET
+          exit $LASTEXITCODE
+
+      - name: Résumé
+        if: success()
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        env:
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          $port = if ($env:TARGET -eq 'prod') { 8000 } else { 8001 }
+          # (scripts PowerShell sans accents : voir l'en-tete de scripts/deploy.ps1)
+          "### Deploye : $env:TARGET -> $env:TAG`nhttp://localhost:$port" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY

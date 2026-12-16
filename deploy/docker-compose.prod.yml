@@ -1,0 +1,49 @@
+# Stack déployée sur la machine cible par scripts/deploy.ps1 (jamais à la main).
+# Aucun build ici : on lance l'image publiée sur GHCR, déjà testée et scannée par la CI.
+#   prod    : projet « projet-devops-prod »    → http://localhost:8000
+#   staging : projet « projet-devops-staging » → http://localhost:8001
+# Chaque environnement a son propre projet compose, donc sa propre base (volume).
+services:
+  web:
+    image: ${APP_IMAGE:?APP_IMAGE manquant}
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8080"
+    environment:
+      APP_VERSION: ${APP_TAG:?APP_TAG manquant}
+      DB_HOST: db
+      DB_NAME: task_db
+      DB_USER: task_app
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant (secret GitHub)}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Durcissement : système de fichiers en lecture seule, aucun privilège Linux
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/apache2
+      - /var/lock/apache2
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+  db:
+    image: mariadb:12.3
+    restart: unless-stopped
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: task_db
+      MARIADB_USER: task_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant (secret GitHub)}
+    volumes:
+      - db_data:/var/lib/mysql
+    # Pas de port publié : la base n'est joignable que par l'application.
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:

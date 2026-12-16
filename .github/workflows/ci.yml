@@ -1,7 +1,7 @@
 # CI : lancée sur chaque PR et sur chaque push vers main (= chaque merge).
 #
 #   lint ─┐
-#         ├─> image : build → test d'intégration → scan Trivy → publication GHCR
+#         ├─> image : build → test d'intégration → scan Trivy → publication GHCR ─> deploy
 #   tests ┘
 #
 # Un job qui échoue arrête tout ce qui dépend de lui (needs:).
@@ -151,3 +151,33 @@ jobs:
 
       - name: Publication sur GHCR
         run: docker push "$IMAGE_NAME:${{ steps.meta.outputs.tag }}"
+
+  # ── Déploiement continu ─────────────────────────────────────────────────────
+  # needs: image → si lint, tests, intégration ou scan échouent, ces jobs sont
+  # « skipped » : une version cassée n'est JAMAIS déployée.
+
+  deploy-staging:
+    name: Déploiement staging (PR)
+    needs: image
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.image.outputs.tag }}
+      target: staging
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read
+
+  deploy-prod:
+    name: Déploiement prod (main)
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.image.outputs.tag }}
+      target: prod
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read
