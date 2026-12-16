@@ -1,6 +1,13 @@
 // Glisser-déposer des cartes entre les colonnes du tableau Kanban.
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
+document.querySelectorAll('.task-dates time').forEach(time => {
+    const date = new Date(time.dateTime);
+    if (!Number.isNaN(date.getTime())) {
+        time.textContent = date.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+});
+
 const columnDialog = document.querySelector('#column-dialog');
 const columnForm = document.querySelector('#column-form');
 const columnName = document.querySelector('#column-name');

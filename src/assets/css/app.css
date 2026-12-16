@@ -40,6 +40,7 @@ input:focus, textarea:focus, select:focus { outline: 3px solid #3157d522; border
 .task-title { margin-bottom: 7px; font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
 .task-description { margin: 0 0 12px; color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .task-meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 11px; }
+.task-dates { display: grid; gap: 3px; margin-top: 9px; color: var(--muted); font-size: 11px; }
 .task-card-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 .task-edit-button { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--blue); font-size: 12px; font-weight: 650; cursor: pointer; }
 .task-edit-button:hover { border-color: var(--blue); }

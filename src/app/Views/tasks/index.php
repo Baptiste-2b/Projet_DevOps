@@ -63,6 +63,12 @@
                             <span class="badge">Assignée à <?= h($task['assignee_name'] ?: 'personne') ?></span>
                             <span>Créée par <?= h($task['creator_name'] ?: 'Ancien compte') ?></span>
                         </div>
+                        <div class="task-dates">
+                            <span>Créée <time datetime="<?= h($task['created_at']) ?>"><?= h($task['created_at']) ?></time></span>
+                            <?php if ($task['updated_at'] !== $task['created_at']): ?>
+                                <span>Modifiée <time datetime="<?= h($task['updated_at']) ?>"><?= h($task['updated_at']) ?></time></span>
+                            <?php endif; ?>
+                        </div>
                         <div class="task-card-actions">
                             <button class="task-edit-button" type="button" data-edit-task="<?= (int) $task['id'] ?>">Modifier</button>
                         </div>
