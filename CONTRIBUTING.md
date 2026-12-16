@@ -13,8 +13,11 @@
 
 ```bash
 git config core.hooksPath .githooks
-chmod +x .githooks/pre-push
+chmod +x .githooks/pre-push      # inutile sous Windows (Git for Windows lance le hook avec sh)
+cp .env.example .env             # puis choisir un mot de passe local
 ```
+
+Vérification : `git push --dry-run origin HEAD:main` doit afficher « ⛔ Push direct sur main interdit ». Le hook ne se déclenche que s'il y a quelque chose à pousser : faites le test depuis une branche qui a au moins un commit de plus que `main`.
 
 ## Workflow (GitHub Flow)
 
@@ -22,11 +25,11 @@ chmod +x .githooks/pre-push
 2. Pars de `main` à jour :
    ```bash
    git switch main && git pull
-   git switch -c feat/12-saut-mural
+   git switch -c feat/12-filtre-par-assigne
    ```
 3. Fais des commits petits et fréquents, puis pousse ta branche.
 4. Ouvre une PR vers `main` et remplis le template, en mettant `Closes #12`.
-5. Attends que la CI soit verte et qu'au moins 1 membre ait approuvé.
+5. Attends que la CI soit verte (lint, tests, image, déploiement staging sur http://localhost:8001 de la machine cible) et qu'au moins 1 membre ait approuvé.
 6. Merge en « Squash and merge ». La branche est supprimée automatiquement.
 
 ### Pas de relecteur disponible ?
@@ -46,16 +49,21 @@ Un membre relit quand même la PR après coup.
 | `chore/` | outillage, config, dépendances |
 | `docs/` | documentation |
 | `refactor/` | refacto sans changement de comportement |
+| `ci/` | pipeline, workflows GitHub Actions |
+| `test/` | ajout ou correction de tests |
 
-Exemple : `fix/27-collision-plateforme`
+Exemple : `fix/27-glisser-deposer-mobile`
 
 ## Messages de commit ([Conventional Commits](https://www.conventionalcommits.org/fr/))
 
 ```
-feat(front): ajoute le saut mural
-fix(back): corrige le calcul du score
-chore: met à jour Spring Boot
+feat(tasks): ajoute le filtre par personne assignée
+fix(auth): refuse les adresses e-mail trop longues
+ci: met en cache les couches Docker
+docs: complète le guide d'exploitation
 ```
+
+Le titre de la PR suit le même format : c'est lui qui devient le message du commit sur `main` (squash merge).
 
 ## Definition of Done
 
