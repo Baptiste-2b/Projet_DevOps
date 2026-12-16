@@ -1,0 +1,3 @@
+# Toute URL qui ne correspond pas à un fichier existant est traitée par index.php
+# (front controller). FallbackResource vient de mod_dir, actif par défaut.
+FallbackResource /index.php
