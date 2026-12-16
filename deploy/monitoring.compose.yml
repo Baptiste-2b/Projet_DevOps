@@ -1,4 +1,4 @@
-# Supervision : Uptime Kuma, lancé une fois sur la machine cible.
+# Supervision : Uptime Kuma v2, lancé une fois sur la machine cible.
 #   docker compose -f deploy/monitoring.compose.yml up -d   →  http://localhost:3001
 # Configuration des sondes : voir docs/exploitation.md
 # Projet compose séparé : les déploiements et rollbacks de l'appli n'y touchent pas.
@@ -6,7 +6,7 @@ name: projet-devops-monitoring
 
 services:
   uptime-kuma:
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:2   # v1 n'est plus maintenue
     restart: unless-stopped
     ports:
       - "3001:3001"
