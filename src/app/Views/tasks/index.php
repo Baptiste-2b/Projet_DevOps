@@ -20,14 +20,17 @@
     <form class="task-form" method="POST" action="/tasks">
         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
         <input type="text" name="title" placeholder="Titre de la tâche" maxlength="255" required>
-        <select name="assignee_id" aria-label="Attribuer à">
-            <option value="">Non attribuée</option>
+        <fieldset class="assignee-picker">
+            <legend>Personnes assignées</legend>
+            <div class="assignee-options">
             <?php foreach ($users as $user): ?>
-                <option value="<?= (int) $user['id'] ?>" <?= (int) $user['id'] === $currentUserId ? 'selected' : '' ?>>
-                    <?= h($user['name']) ?> (<?= h($user['email']) ?>)
-                </option>
+                <label class="assignee-option" for="create-assignee-<?= (int) $user['id'] ?>">
+                    <input id="create-assignee-<?= (int) $user['id'] ?>" type="checkbox" name="assignee_ids[]" value="<?= (int) $user['id'] ?>" <?= (int) $user['id'] === $currentUserId ? 'checked' : '' ?>>
+                    <span><?= h($user['name']) ?> (<?= h($user['email']) ?>)</span>
+                </label>
             <?php endforeach; ?>
-        </select>
+            </div>
+        </fieldset>
         <button class="button" type="submit">Créer la tâche</button>
         <textarea name="description" placeholder="Description (facultative)" maxlength="5000"></textarea>
     </form>
@@ -118,14 +121,17 @@
                 <?php endforeach; ?>
             </select>
         </div>
-        <div>
-            <label for="task-assignees">Personnes assignées</label>
-            <select id="task-assignees" name="assignee_ids[]" multiple size="4">
+        <fieldset class="assignee-picker task-assignee-picker">
+            <legend>Personnes assignées</legend>
+            <div class="assignee-options">
                 <?php foreach ($users as $user): ?>
-                    <option value="<?= (int) $user['id'] ?>"><?= h($user['name']) ?> (<?= h($user['email']) ?>)</option>
+                    <label class="assignee-option" for="task-assignee-<?= (int) $user['id'] ?>">
+                        <input id="task-assignee-<?= (int) $user['id'] ?>" type="checkbox" data-task-assignee value="<?= (int) $user['id'] ?>">
+                        <span><?= h($user['name']) ?> (<?= h($user['email']) ?>)</span>
+                    </label>
                 <?php endforeach; ?>
-            </select>
-        </div>
+            </div>
+        </fieldset>
         <p class="task-dialog-error" role="alert" hidden></p>
         <div class="dialog-actions">
             <button class="button button-secondary" type="button" data-close-task-dialog>Annuler</button>

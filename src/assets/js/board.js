@@ -119,8 +119,8 @@ document.querySelectorAll('[data-edit-task]').forEach(button => {
             document.querySelector('#task-priority').value = task.priority;
 
             const assigneeIds = new Set(task.assignees.map(assignee => String(assignee.id)));
-            document.querySelectorAll('#task-assignees option').forEach(option => {
-                option.selected = assigneeIds.has(option.value);
+            document.querySelectorAll('[data-task-assignee]').forEach(checkbox => {
+                checkbox.checked = assigneeIds.has(checkbox.value);
             });
             taskDialogError.hidden = true;
             taskDialog.showModal();
@@ -138,7 +138,7 @@ taskEditForm?.addEventListener('submit', async event => {
     event.preventDefault();
     taskDialogError.hidden = true;
     saveTaskButton.disabled = true;
-    const assigneeIds = Array.from(document.querySelector('#task-assignees').selectedOptions, option => Number(option.value));
+    const assigneeIds = Array.from(document.querySelectorAll('[data-task-assignee]:checked'), checkbox => Number(checkbox.value));
 
     try {
         await requestApi('PATCH', `/api/tasks/${editingTaskId}`, {
