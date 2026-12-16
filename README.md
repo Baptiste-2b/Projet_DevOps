@@ -8,16 +8,38 @@ Application web minimaliste de gestion de tâches façon Kanban, conteneurisée 
 * **Base de données :** MariaDB (LTS)
 * **Environnement :** Docker & Docker Compose
 
-## 📁 Structure du projet
+## 📁 Structure du projet (MVC)
 ```text
 gestion-taches/
-├── docker-compose.yml   # Orchestration des conteneurs (Web + DB)
-├── Dockerfile           # Image PHP + extensions PDO MySQL
-├── init.sql             # Script d'initialisation de la table tasks
-├── README.md            # Documentation du projet
-└── src/
-    └── index.php        # Interface Kanban, logique métier et mini-API JSON
+├── docker-compose.yml          # Orchestration des conteneurs (Web + DB)
+├── Dockerfile                  # Image PHP + extensions PDO MySQL
+├── init.sql                    # Création des tables users et tasks
+└── src/                        # Racine web
+    ├── .htaccess               # Redirige toute URL inconnue vers index.php
+    ├── index.php               # Front controller : toutes les requêtes passent ici
+    ├── assets/                 # CSS et JavaScript (glisser-déposer)
+    ├── config/                 # (accès web interdit par .htaccess)
+    │   ├── config.php          # Paramètres (base de données via variables d'env)
+    │   └── routes.php          # Table de routage : URL -> contrôleur@action
+    └── app/                    # (accès web interdit par .htaccess)
+        ├── bootstrap.php       # Autoloader, helpers, démarrage de session
+        ├── Core/               # Mini-framework : Router, Controller, View, Database, Session
+        ├── Controllers/        # AuthController, TaskController
+        ├── Models/             # User, Task (requêtes SQL)
+        └── Views/              # Templates PHP (layout, auth, tasks)
 ```
+
+### Routes
+| Méthode | URL             | Action                          |
+|---------|-----------------|---------------------------------|
+| GET     | `/`             | Tableau Kanban (connexion requise) |
+| POST    | `/tasks`        | Créer une tâche                 |
+| POST    | `/tasks/status` | Changer le statut (API JSON)    |
+| GET/POST| `/login`        | Connexion                       |
+| GET/POST| `/register`     | Inscription                     |
+| POST    | `/logout`       | Déconnexion                     |
+
+Pour ajouter une page : déclarer la route dans `config/routes.php`, ajouter la méthode dans un contrôleur, et créer la vue dans `app/Views/`.
 
 ## 🚀 Installation et Lancement
 
@@ -26,7 +48,7 @@ Assure-toi d'avoir installé sur ta machine :
 * [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine + Docker Compose sous Linux/WSL)
 
 ### 2. Installation
-1. Récupère le projet (ou crée le dossier avec les fichiers `docker-compose.yml`, `Dockerfile`, `init.sql` et `src/index.php`).
+1. Récupère le projet (ou crée le dossier avec les fichiers `docker-compose.yml`, `Dockerfile`, `init.sql` et le dossier `src/`).
 2. Ouvre un terminal et place-toi à la racine du projet :
    ```bash
    cd chemin/vers/gestion-taches
