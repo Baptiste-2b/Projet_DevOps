@@ -5,10 +5,16 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Session;
+use App\Models\Column;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\TaskValidator;
 
-/** Tableau Kanban : affichage, création et déplacement des tâches. */
+/**
+ * Pages HTML du tableau Kanban (vues serveur).
+ * Les nouvelles fonctionnalités (colonnes, édition, importance, multi-assignation) passent par l'API /api/... ;
+ * ce contrôleur garde les variables attendues par la vue tasks/index pour qu'elle continue de fonctionner.
+ */
 final class TaskController extends Controller
 {
     public function index(): void
@@ -17,6 +23,7 @@ final class TaskController extends Controller
         $this->showBoard();
     }
 
+    /** POST /tasks : formulaire de création (champs title, description, assignee_id ou assignee_ids[], priority, column_id). */
     public function store(): void
     {
         $this->requireLogin();
@@ -25,32 +32,25 @@ final class TaskController extends Controller
             return;
         }
 
-        $title = trim($this->input('title'));
-        $description = trim($this->input('description'));
-        $assigneeInput = $this->input('assignee_id');
-        $assigneeId = null;
-
-        if ($title === '' || strlen($title) > 255) {
-            $this->showBoard('Le titre est obligatoire et ne doit pas dépasser 255 caractères.');
-            return;
-        }
-        if (strlen($description) > 5000) {
-            $this->showBoard('La description ne doit pas dépasser 5 000 caractères.');
-            return;
-        }
-        if ($assigneeInput !== '') {
-            $assigneeId = filter_var($assigneeInput, FILTER_VALIDATE_INT);
-            if (!$assigneeId || !(new User())->exists($assigneeId)) {
-                $this->showBoard('Le compte sélectionné pour l’attribution est invalide.');
-                return;
-            }
+        $input = $_POST;
+        if (!isset($input['assignee_ids'])) {
+            // Ancien formulaire : une seule personne via le champ assignee_id.
+            $single = $this->input('assignee_id');
+            $input['assignee_ids'] = $single === '' ? [] : [$single];
         }
 
-        (new Task())->create($title, $description !== '' ? $description : null, Session::userId(), $assigneeId);
+        $validator = new TaskValidator();
+        $data = $validator->validate($input);
+        if ($validator->fails()) {
+            $this->showBoard($validator->firstError());
+            return;
+        }
+
+        (new Task())->create($data, (int) Session::userId());
         $this->redirect('/');
     }
 
-    /** Point d'API JSON appelé par le glisser-déposer. */
+    /** POST /tasks/status : déplacement par glisser-déposer, JSON {id, status} où status est l'id de la colonne. */
     public function updateStatus(): void
     {
         if (!$this->hasValidHeaderCsrf()) {
@@ -61,26 +61,42 @@ final class TaskController extends Controller
         }
 
         $data = json_decode((string) file_get_contents('php://input'), true);
-        $taskId = is_array($data) ? filter_var($data['id'] ?? null, FILTER_VALIDATE_INT) : false;
-        $status = is_array($data) ? ($data['status'] ?? null) : null;
-        if (!$taskId || !Task::isValidStatus($status)) {
+        $taskId = is_array($data) ? TaskValidator::toId($data['id'] ?? null) : null;
+        $columnId = is_array($data) ? TaskValidator::toId($data['column_id'] ?? $data['status'] ?? null) : null;
+        if ($taskId === null || $columnId === null || !(new Column())->exists($columnId)) {
             $this->json(['success' => false, 'error' => 'Données de déplacement invalides.'], 400);
         }
 
-        if (!(new Task())->updateStatus($taskId, $status)) {
+        $tasks = new Task();
+        if (!$tasks->exists($taskId)) {
             $this->json(['success' => false, 'error' => 'Cette tâche n’existe plus.'], 404);
         }
+        $tasks->update($taskId, ['column_id' => $columnId]);
         $this->json(['success' => true]);
     }
 
     private function showBoard(string $error = '', int $status = 200): void
     {
+        $columns = [];
+        $tasksByColumn = [];
+        foreach ((new Column())->all() as $column) {
+            $columns[$column['id']] = $column['name'];
+            $tasksByColumn[$column['id']] = [];
+        }
+        foreach ((new Task())->all() as $task) {
+            // Champs « à plat » utilisés par la vue actuelle, en plus des données complètes de la tâche.
+            $task['creator_name'] = $task['created_by']['name'] ?? null;
+            $task['assignee_name'] = implode(', ', array_column($task['assignees'], 'name')) ?: null;
+            $tasksByColumn[$task['column_id']][] = $task;
+        }
+
         $this->render('tasks/index', [
             'title' => 'Taskflow — Backlog',
             'error' => $error,
-            'columns' => Task::STATUSES,
-            'tasks' => (new Task())->allGroupedByStatus(),
+            'columns' => $columns,
+            'tasks' => $tasksByColumn,
             'users' => (new User())->all(),
+            'priorities' => Task::PRIORITIES,
             'currentUserId' => Session::userId(),
             'scripts' => ['/assets/js/board.js'],
         ], $status);

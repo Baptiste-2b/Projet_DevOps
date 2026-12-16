@@ -24,6 +24,8 @@ final class Database
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 ]
             );
+            // Les dates sont lues et écrites en UTC ; l'API les renvoie au format ISO 8601.
+            self::$pdo->exec("SET time_zone = '+00:00'");
             Schema::ensure(self::$pdo);
         }
         return self::$pdo;

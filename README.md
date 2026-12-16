@@ -13,7 +13,8 @@ Application web minimaliste de gestion de tâches façon Kanban, conteneurisée 
 gestion-taches/
 ├── docker-compose.yml          # Orchestration des conteneurs (Web + DB)
 ├── Dockerfile                  # Image PHP + extensions PDO MySQL
-├── init.sql                    # Création des tables users et tasks
+├── init.sql                    # Tables users, board_columns, tasks, task_assignees
+├── docs/API_FRONTEND.md        # Documentation de l'API pour l'équipe front
 └── src/                        # Racine web
     ├── .htaccess               # Redirige toute URL inconnue vers index.php
     ├── index.php               # Front controller : toutes les requêtes passent ici
@@ -24,8 +25,9 @@ gestion-taches/
     └── app/                    # (accès web interdit par .htaccess)
         ├── bootstrap.php       # Autoloader, helpers, démarrage de session
         ├── Core/               # Mini-framework : Router, Controller, View, Database, Session
-        ├── Controllers/        # AuthController, TaskController
-        ├── Models/             # User, Task (requêtes SQL)
+        ├── Controllers/        # AuthController, TaskController, Api/ (API JSON)
+        ├── Models/             # User, Task, Column (requêtes SQL)
+        ├── Services/           # TaskValidator (validation des tâches)
         └── Views/              # Templates PHP (layout, auth, tasks)
 ```
 
@@ -34,10 +36,11 @@ gestion-taches/
 |---------|-----------------|---------------------------------|
 | GET     | `/`             | Tableau Kanban (connexion requise) |
 | POST    | `/tasks`        | Créer une tâche                 |
-| POST    | `/tasks/status` | Changer le statut (API JSON)    |
+| POST    | `/tasks/status` | Déplacer une tâche vers une colonne (JSON) |
 | GET/POST| `/login`        | Connexion                       |
 | GET/POST| `/register`     | Inscription                     |
 | POST    | `/logout`       | Déconnexion                     |
+| …       | `/api/...`      | API JSON : tableau, colonnes, tâches (voir [docs/API_FRONTEND.md](docs/API_FRONTEND.md)) |
 
 Pour ajouter une page : déclarer la route dans `config/routes.php`, ajouter la méthode dans un contrôleur, et créer la vue dans `app/Views/`.
 
