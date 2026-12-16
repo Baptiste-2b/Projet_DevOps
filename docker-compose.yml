@@ -12,7 +12,7 @@ services:
       DB_HOST: db
       DB_NAME: task_db
       DB_USER: task_app
-      DB_PASSWORD: ${DB_PASSWORD:?définissez DB_PASSWORD dans .env (voir .env.example)}
+      DB_PASSWORD: ${DB_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
@@ -26,7 +26,7 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
       MARIADB_DATABASE: task_db
       MARIADB_USER: task_app
-      MARIADB_PASSWORD: ${DB_PASSWORD:?définissez DB_PASSWORD dans .env (voir .env.example)}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
     volumes:
       - db_data:/var/lib/mysql
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
