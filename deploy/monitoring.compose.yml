@@ -1,0 +1,21 @@
+# Supervision : Uptime Kuma, lancé une fois sur la machine cible.
+#   docker compose -f deploy/monitoring.compose.yml up -d   →  http://localhost:3001
+# Configuration des sondes : voir docs/exploitation.md
+# Projet compose séparé : les déploiements et rollbacks de l'appli n'y touchent pas.
+name: projet-devops-monitoring
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - kuma_data:/app/data
+    # Permet à Kuma de joindre les ports de la machine hôte (8000 prod, 8001 staging)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # (healthcheck fourni par l'image elle-même)
+
+volumes:
+  kuma_data:
