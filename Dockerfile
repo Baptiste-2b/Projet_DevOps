@@ -1,6 +1,15 @@
 # Image de l'application : PHP 8.3 + Apache, exécutée SANS root.
 FROM php:8.3-apache
 
+# Correctifs de sécurité Debian publiés depuis la construction de l'image de base
+# (sans eux, Trivy trouve des vulnérabilités critiques déjà corrigées).
+# La CI passe la date du jour dans APT_CACHE_BUST : la couche est refaite une fois par jour.
+ARG APT_CACHE_BUST=none
+RUN echo "Mises à jour du ${APT_CACHE_BUST}" \
+ && apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 # Extension MariaDB/MySQL, php.ini de production, Apache sur le port 8080
 # (un utilisateur non-root ne peut pas écouter sur le port 80).
 RUN docker-php-ext-install pdo_mysql \
