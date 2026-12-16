@@ -53,12 +53,14 @@ Pour voir la version d'une PR tourner sur la vraie cible avant de merger. Elle a
 Il lance le même script de déploiement avec une version plus ancienne déjà publiée : `pull` (l'image est souvent déjà en cache), `compose up --wait`, puis la vérification de `/health`. Il n'y a ni build ni tests, car la version les a déjà passés. Il dure environ 30 secondes.
 
 **Et la base de données lors d'un rollback ?**
-Le rollback ramène le **code**, pas les **données**. Il fonctionne parce que nos changements de schéma sont **additifs et rétrocompatibles** : l'application crée les tables et ajoute des colonnes (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN`), mais n'en supprime jamais. Une ancienne version ignore simplement les nouvelles colonnes. Pour une migration destructive, nous ferions :
-1. une sauvegarde avant le déploiement (`scripts/backup.sh`) ;
-2. une migration en deux temps (*expand / contract*) : on ajoute d'abord, on supprime seulement une ou deux versions plus tard ;
-3. un outil de migrations versionnées, comme Phinx ou Doctrine Migrations.
+Le rollback ramène le **code**, pas les **données**. Nous l'avons vécu : la v2 (refonte MVC) remplace la colonne `tasks.status` par des colonnes de tableau configurables, et **supprime** les anciennes colonnes. Nous l'avons testé : après la migration, revenir en `v1.0.0` donnait un `/health` vert… et un tableau en erreur 500. D'où trois protections :
+1. **Sauvegarde automatique** de la base de prod par `deploy.ps1` avant chaque déploiement. Si la sauvegarde échoue, le déploiement est annulé.
+2. **Version de schéma dans l'image** (label Docker `org.taskflow.schema-version`). `deploy.ps1` refuse, **avant de toucher à quoi que ce soit**, une image qui attend un schéma plus ancien. Un rollback vers la v1 est donc bloqué avec un message clair.
+3. **`/health` vérifie le schéma**, pas seulement la connexion. Une version qui ne trouve pas ses colonnes répond 503, et le déploiement revient automatiquement à la version précédente.
 
-Si les données sont corrompues, on utilise `scripts/restore.sh`.
+C'est pour cela que la refonte est une **version majeure** (`v2.0.0`) : les rollbacks se font à l'intérieur de la v2. Revenir en v1 demande de restaurer la sauvegarde d'avant la migration (`scripts/restore.sh`), c'est-à-dire un retour arrière **des données**, avec la perte de ce qui a été saisi depuis.
+
+En production réelle, nous ferions une migration en deux temps (*expand / contract*) : on ajoute les nouvelles colonnes, on écrit dans les deux pendant une version, et on ne supprime les anciennes qu'une ou deux versions plus tard. Nous utiliserions aussi un outil de migrations versionnées (Phinx, Doctrine Migrations).
 
 ## Sécurité
 
