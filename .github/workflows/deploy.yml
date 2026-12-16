@@ -24,9 +24,12 @@ jobs:
     name: ${{ inputs.target }} ← ${{ inputs.tag }}
     runs-on: [self-hosted, windows, deploy]
     timeout-minutes: 5
-    # Un seul déploiement à la fois par environnement, sans en annuler un en cours
+    # Jamais d'annulation d'un déploiement en cours.
+    # prod : une seule file ; si plusieurs attendent, seul le plus récent part.
+    # staging : une file par PR, pour qu'une PR n'annule pas le déploiement d'une
+    # autre (le runner unique les exécute de toute façon l'un après l'autre).
     concurrency:
-      group: deploy-${{ inputs.target }}
+      group: deploy-${{ inputs.target }}-${{ inputs.target == 'staging' && github.ref || 'main' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
