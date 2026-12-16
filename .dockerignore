@@ -1,0 +1,15 @@
+# Seuls src/ et docker/ entrent dans l'image
+.git
+.github
+.githooks
+.env
+.env.*
+*.md
+docs/
+tests/
+scripts/
+deploy/
+backups/
+vendor/
+phpunit.xml
+docker-compose*.yml

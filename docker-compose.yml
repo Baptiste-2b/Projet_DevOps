@@ -1,27 +1,32 @@
+# Stack de développement et de test d'intégration (CI).
+# Lancement local : cp .env.example .env  puis  docker compose up -d --build
+# Le déploiement utilise deploy/docker-compose.prod.yml (image publiée sur GHCR).
 services:
   web:
-    build: .
+    build:
+      context: .
+    image: ${APP_IMAGE:-projet-devops:dev}
     ports:
-      - "8080:80"
-    volumes:
-      - ./src:/var/www/html
+      - "8080:8080"
     environment:
       DB_HOST: db
       DB_NAME: task_db
       DB_USER: task_app
-      DB_PASSWORD: ${DB_PASSWORD:-task_app_password}
+      DB_PASSWORD: ${DB_PASSWORD:?définissez DB_PASSWORD dans .env (voir .env.example)}
     depends_on:
       db:
         condition: service_healthy
+    # Le HEALTHCHECK (curl /health) est défini dans le Dockerfile.
 
   db:
-    image: mariadb:lts
-    restart: always
+    image: mariadb:12.3   # version épinglée (le tag « lts » change sans prévenir)
+    restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      # Pas de mot de passe root à gérer : il est aléatoire et jamais utilisé.
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
       MARIADB_DATABASE: task_db
       MARIADB_USER: task_app
-      MARIADB_PASSWORD: ${DB_PASSWORD:-task_app_password}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?définissez DB_PASSWORD dans .env (voir .env.example)}
     volumes:
       - db_data:/var/lib/mysql
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro

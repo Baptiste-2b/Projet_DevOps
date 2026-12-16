@@ -1,0 +1,7 @@
+# Chargé automatiquement par « docker compose up » en local uniquement :
+# monte src/ dans le conteneur pour voir les modifications PHP sans rebuild.
+# La CI utilise « -f docker-compose.yml » et teste donc l'image telle quelle.
+services:
+  web:
+    volumes:
+      - ./src:/var/www/html:ro
