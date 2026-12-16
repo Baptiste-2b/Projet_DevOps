@@ -1,6 +1,6 @@
 # API Taskflow — guide pour l'équipe front
 
-Ce document décrit les nouveautés livrées par l'équipe back sur la branche `features`. Il contient tout ce qu'il faut pour construire les écrans correspondants. **Aucun fichier front n'a été modifié** (vues, CSS, JS) : l'écran actuel continue de fonctionner tel quel, et les nouvelles fonctionnalités sont disponibles via une API JSON.
+Ce document décrit les fonctionnalités livrées par l'équipe back : d'abord sur la branche `features`, puis la suppression de tâche sur `feature/delete_task`. Il contient tout ce qu'il faut pour construire les écrans correspondants. **Aucun fichier front n'a été modifié** (vues, CSS, JS) : l'écran actuel continue de fonctionner tel quel, et les nouvelles fonctionnalités sont disponibles via une API JSON.
 
 ## Ce qui est nouveau
 
@@ -11,6 +11,7 @@ Ce document décrit les nouveautés livrées par l'équipe back sur la branche `
 | Assigner une tâche à plusieurs personnes | champ `assignee_ids` (liste) en création et en modification |
 | Afficher la date de création (et de dernière modification) | champs `created_at` et `updated_at` de chaque tâche |
 | Niveau d'importance d'une tâche | champ `priority` : `low`, `medium` (par défaut), `high`, `urgent` |
+| Supprimer une tâche | `DELETE /api/tasks/{id}`, ou formulaire `POST /tasks/{id}/delete` |
 
 ---
 
@@ -46,7 +47,7 @@ Le jeton change à chaque connexion ou déconnexion. Sans jeton valide, la répo
 | 400 | Corps de requête absent ou JSON invalide |
 | 401 | Non connecté : rediriger vers `/login` |
 | 403 | Jeton CSRF manquant ou invalide : recharger la page |
-| 404 | Tâche, colonne ou route inexistante |
+| 404 | Tâche, colonne ou route inexistante (y compris une tâche déjà supprimée) |
 | 405 | Méthode HTTP non prise en charge sur cette URL |
 | 409 | Action impossible dans l'état actuel (voir la suppression de colonne) |
 | 422 | Données invalides : voir `errors` |
@@ -230,7 +231,15 @@ Exemple de réponse 422 :
 ```
 Champs pouvant apparaître dans `errors` : `title`, `description`, `column_id`, `priority`, `assignee_ids`.
 
-La suppression de tâche n'est pas encore disponible : une requête `DELETE /api/tasks/{id}` renvoie 405.
+#### `DELETE /api/tasks/{id}`
+Supprime définitivement une tâche, avec ses personnes assignées. Aucun corps de requête n'est nécessaire : seul l'en-tête `X-CSRF-Token` est obligatoire.
+```js
+DELETE /api/tasks/4
+→ 200 { "success": true, "data": { "id": 4, "deleted": true } }
+```
+- Si la tâche n'existe pas ou a déjà été supprimée, par exemple par un autre utilisateur, la réponse est **404**. Le plus simple est alors de retirer la carte de l'écran.
+- La suppression est **irréversible** : il est conseillé de demander une confirmation avant l'appel, par exemple « Supprimer la tâche "…" ? ».
+- Tout utilisateur connecté peut supprimer n'importe quelle tâche, comme pour la modification.
 
 ---
 
@@ -265,6 +274,14 @@ L'écran actuel (vue `app/Views/tasks/index.php` et `assets/js/board.js`) **fonc
 
 - **Colonnes dynamiques** : la vue reçoit toujours `$columns` et `$tasks`, mais les clés sont maintenant les **ids des colonnes** et non plus `todo` / `in_progress` / `done`. L'attribut `data-status` contient donc un id (`"1"`, `"2"`…), et les colonnes ajoutées via l'API apparaissent automatiquement.
 - **`POST /tasks/status`**, l'appel actuel du glisser-déposer, accepte `{ "id": …, "status": <id de colonne> }` ou `{ "id": …, "column_id": … }`. Pour du nouveau code, préférez `PATCH /api/tasks/{id}` avec `{ "column_id": … }`.
+- **Supprimer sans JavaScript** : un simple formulaire suffit. Le serveur redirige ensuite vers `/`.
+  ```html
+  <form method="POST" action="/tasks/<?= (int) $task['id'] ?>/delete">
+      <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+      <button type="submit">Supprimer</button>
+  </form>
+  ```
+  Si la tâche n'existe plus, la page s'affiche avec le message d'erreur dans `$error` (code 404).
 - **Formulaire `POST /tasks`** : il accepte toujours `assignee_id` (une seule personne). Il accepte aussi désormais `assignee_ids[]` (plusieurs : `<select name="assignee_ids[]" multiple>`), `priority` et `column_id`. Sans `column_id`, la tâche va dans la colonne la plus à gauche.
 - **Nouvelles données disponibles dans la vue**, utilisables sans aucun appel API :
   - chaque élément de `$tasks[...]` contient tous les champs d'une tâche décrits plus haut : `priority`, `priority_label`, `created_at`, `updated_at`, `assignees`, `created_by`… ;

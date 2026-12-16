@@ -12,6 +12,7 @@ use App\Core\Router;
 $router->get('/', [TaskController::class, 'index']);
 $router->post('/tasks', [TaskController::class, 'store']);
 $router->post('/tasks/status', [TaskController::class, 'updateStatus']);
+$router->post('/tasks/{id}/delete', [TaskController::class, 'destroy']);
 
 $router->get('/login', [AuthController::class, 'showLogin']);
 $router->post('/login', [AuthController::class, 'login']);
@@ -34,3 +35,4 @@ $router->get('/api/tasks', [Api\TaskController::class, 'index']);
 $router->post('/api/tasks', [Api\TaskController::class, 'store']);
 $router->get('/api/tasks/{id}', [Api\TaskController::class, 'show']);
 $router->patch('/api/tasks/{id}', [Api\TaskController::class, 'update']);
+$router->delete('/api/tasks/{id}', [Api\TaskController::class, 'destroy']);

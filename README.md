@@ -37,6 +37,7 @@ gestion-taches/
 | GET     | `/`             | Tableau Kanban (connexion requise) |
 | POST    | `/tasks`        | Créer une tâche                 |
 | POST    | `/tasks/status` | Déplacer une tâche vers une colonne (JSON) |
+| POST    | `/tasks/{id}/delete` | Supprimer une tâche (formulaire) |
 | GET/POST| `/login`        | Connexion                       |
 | GET/POST| `/register`     | Inscription                     |
 | POST    | `/logout`       | Déconnexion                     |
