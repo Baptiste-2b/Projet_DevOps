@@ -34,6 +34,7 @@ function jsonResponse(array $body, int $status = 200): void
 }
 
 require __DIR__ . '/lib/db.php';
+require __DIR__ . '/lib/validation.php';
 $pdo = dbConnect();
 
 $pdo->exec(
@@ -105,10 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $data = json_decode(file_get_contents('php://input'), true);
-        $allowedStatuses = ['todo', 'in_progress', 'done'];
         $taskId = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT);
         $status = $data['status'] ?? null;
-        if (!is_array($data) || !$taskId || !in_array($status, $allowedStatuses, true)) {
+        if (!is_array($data) || !$taskId || !isValidTaskStatus($status)) {
             jsonResponse(['success' => false, 'error' => 'Données de déplacement invalides.'], 400);
         }
 
@@ -131,13 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $password = postString('password');
             $passwordConfirm = postString('password_confirm');
 
-            if ($name === '' || strlen($name) > 80 || strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $error = 'Indiquez un nom (80 caractères maximum) et une adresse e-mail valide.';
-            } elseif (strlen($password) < 8) {
-                $error = 'Le mot de passe doit contenir au moins 8 caractères.';
-            } elseif ($password !== $passwordConfirm) {
-                $error = 'Les mots de passe ne correspondent pas.';
-            } else {
+            $error = validateRegistration($name, $email, $password, $passwordConfirm) ?? '';
+            if ($error === '') {
                 $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
                 $stmt->execute([$email]);
                 if ($stmt->fetch()) {
@@ -176,11 +171,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $description = trim(postString('description'));
             $assigneeId = postString('assignee_id');
 
-            if ($title === '' || strlen($title) > 255) {
-                $error = 'Le titre est obligatoire et ne doit pas dépasser 255 caractères.';
-            } elseif ($description !== '' && strlen($description) > 5000) {
-                $error = 'La description ne doit pas dépasser 5 000 caractères.';
-            } else {
+            $error = validateTask($title, $description) ?? '';
+            if ($error === '') {
                 if ($assigneeId !== '') {
                     $assigneeId = filter_var($assigneeId, FILTER_VALIDATE_INT);
                     $stmt = $pdo->prepare('SELECT id FROM users WHERE id = ?');
@@ -331,8 +323,8 @@ if ($loggedIn) {
                         <input type="hidden" name="action" value="register">
                         <input type="text" name="name" placeholder="Nom affiché" autocomplete="name" maxlength="80" required>
                         <input type="email" name="email" placeholder="Adresse e-mail" autocomplete="email" required>
-                        <input type="password" name="password" placeholder="Mot de passe (8 caractères minimum)" autocomplete="new-password" minlength="8" required>
-                        <input type="password" name="password_confirm" placeholder="Confirmer le mot de passe" autocomplete="new-password" minlength="8" required>
+                        <input type="password" name="password" placeholder="Mot de passe (<?= PASSWORD_MIN_LENGTH ?> caractères minimum)" autocomplete="new-password" minlength="<?= PASSWORD_MIN_LENGTH ?>" required>
+                        <input type="password" name="password_confirm" placeholder="Confirmer le mot de passe" autocomplete="new-password" minlength="<?= PASSWORD_MIN_LENGTH ?>" required>
                         <button class="button" type="submit">Créer mon compte</button>
                     <?php else: ?>
                         <input type="hidden" name="action" value="login">
