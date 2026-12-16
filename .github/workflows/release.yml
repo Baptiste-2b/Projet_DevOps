@@ -1,0 +1,112 @@
+# Release : déclenchée par un tag vX.Y.Z poussé sur un commit de main.
+#
+# « Build once, deploy many » : on ne reconstruit pas. On PROMEUT l'image
+# sha-<commit> que la CI a déjà construite, testée et scannée :
+#   ghcr.io/…:sha-abc1234  →  + tags  v1.2.3  et  1.2
+# Jamais de « latest » : chaque déploiement désigne une version précise.
+# Puis : release GitHub (notes générées) et déploiement en prod de v1.2.3.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/baptiste-2b/projet_devops
+
+jobs:
+  publish:
+    name: Publication ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # créer la release GitHub
+      packages: write   # ajouter les tags de version sur GHCR
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Vérifie le tag (format et commit présent sur main)
+        id: v
+        run: |
+          version="${GITHUB_REF_NAME}"
+          [[ "$version" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] \
+            || { echo "::error::Tag $version invalide (attendu vX.Y.Z)"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::Le commit tagué n'est pas sur main : on ne publie que ce qui a été mergé."; exit 1; }
+          {
+            echo "version=$version"
+            echo "minor=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            echo "source=sha-${GITHUB_SHA::7}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Attend l'image testée par la CI de main
+        env:
+          SOURCE: ${{ steps.v.outputs.source }}
+        run: |
+          # Si le tag est poussé juste après le merge, la CI de main peut encore tourner.
+          for i in $(seq 1 30); do
+            if docker buildx imagetools inspect "$IMAGE_NAME:$SOURCE" >/dev/null 2>&1; then
+              echo "Image trouvée : $IMAGE_NAME:$SOURCE"; exit 0
+            fi
+            echo "Image $SOURCE pas encore publiée (essai $i/30), nouvelle tentative dans 10 s…"
+            sleep 10
+          done
+          echo "::error::$IMAGE_NAME:$SOURCE introuvable : la CI de ce commit sur main a-t-elle réussi ?"
+          exit 1
+
+      - name: Promotion sur GHCR (tags de version, sans rebuild)
+        env:
+          SOURCE: ${{ steps.v.outputs.source }}
+          VERSION: ${{ steps.v.outputs.version }}
+          MINOR: ${{ steps.v.outputs.minor }}
+        run: |
+          docker buildx imagetools create \
+            --tag "$IMAGE_NAME:$VERSION" \
+            --tag "$IMAGE_NAME:$MINOR" \
+            "$IMAGE_NAME:$SOURCE"
+          docker buildx imagetools inspect "$IMAGE_NAME:$VERSION"
+
+      - name: Release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ steps.v.outputs.source }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          ## Image Docker
+          \`\`\`
+          docker pull $IMAGE_NAME:$VERSION
+          \`\`\`
+          Même image que \`$IMAGE_NAME:$SOURCE\` (commit $GITHUB_SHA), testée et scannée par la CI.
+
+          Rollback vers cette version : Actions → **rollback** → Run workflow → \`$VERSION\`.
+          EOF
+          gh release create "$VERSION" --title "$VERSION" --notes-file notes.md --generate-notes --verify-tag
+
+  deploy:
+    name: Déploiement prod
+    needs: publish
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.publish.outputs.version }}
+      target: prod
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: read
