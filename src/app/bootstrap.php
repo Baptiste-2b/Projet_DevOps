@@ -18,5 +18,12 @@ spl_autoload_register(static function (string $class): void {
 });
 
 require __DIR__ . '/helpers.php';
+// Connexion à la base (identifiants depuis l'environnement) et règles de
+// validation partagées, couvertes par les tests PHPUnit.
+require_once APP_ROOT . '/lib/db.php';
+require_once APP_ROOT . '/lib/validation.php';
 
-Session::start();
+// /health définit APP_NO_SESSION : une sonde de supervision n'ouvre pas de session.
+if (!defined('APP_NO_SESSION')) {
+    Session::start();
+}

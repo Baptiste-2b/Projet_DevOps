@@ -13,17 +13,8 @@ final class Database
     public static function connection(): PDO
     {
         if (self::$pdo === null) {
-            $config = require APP_ROOT . '/config/config.php';
-            $db = $config['db'];
-            self::$pdo = new PDO(
-                "mysql:host={$db['host']};dbname={$db['name']};charset=utf8mb4",
-                $db['user'],
-                $db['password'],
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                ]
-            );
+            // Identifiants lus dans l'environnement, sans valeur par défaut (lib/db.php)
+            self::$pdo = \dbConnect();
             // Les dates sont lues et écrites en UTC ; l'API les renvoie au format ISO 8601.
             self::$pdo->exec("SET time_zone = '+00:00'");
             Schema::ensure(self::$pdo);
