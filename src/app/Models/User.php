@@ -49,6 +49,25 @@ final class User
     /** @return list<array{id: int, name: string, email: string}> */
     public function all(): array
     {
-        return $this->db->query('SELECT id, name, email FROM users ORDER BY name, email')->fetchAll();
+        $rows = $this->db->query('SELECT id, name, email FROM users ORDER BY name, email')->fetchAll();
+        return array_map(static fn (array $u) => ['id' => (int) $u['id'], 'name' => $u['name'], 'email' => $u['email']], $rows);
+    }
+
+    /**
+     * Parmi les identifiants donnés, renvoie ceux qui ne correspondent à aucun compte.
+     *
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    public function missingIds(array $ids): array
+    {
+        if (!$ids) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $stmt = $this->db->prepare("SELECT id FROM users WHERE id IN ({$placeholders})");
+        $stmt->execute($ids);
+        $found = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        return array_values(array_diff($ids, $found));
     }
 }
