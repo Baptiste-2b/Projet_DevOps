@@ -38,19 +38,23 @@ input:focus, textarea:focus, select:focus { outline: 3px solid #3157d522; border
 .task-title { margin-bottom: 7px; font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
 .task-description { margin: 0 0 12px; color: var(--muted); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .task-meta { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 11px; }
+.task-card-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.task-edit-button { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--blue); font-size: 12px; font-weight: 650; cursor: pointer; }
+.task-edit-button:hover { border-color: var(--blue); }
 .badge { padding: 4px 8px; border-radius: 20px; background: #eef2ff; color: #3949ab; }
 .empty { margin: 12px 2px; color: #94a3b8; font-size: 13px; text-align: center; }
 .dragging { opacity: .45; }
 .drag-over { background: #dfe8ff; }
 .alert { margin-bottom: 16px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 8px; background: #fef2f2; color: #991b1b; }
-.column-dialog { width: min(440px, calc(100% - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); box-shadow: 0 18px 60px #172b4d33; }
-.column-dialog::backdrop { background: #172b4d66; }
-.column-dialog-form { display: grid; gap: 14px; padding: 22px; }
-.column-dialog-form h2 { margin: 0; }
-.column-dialog-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.column-dialog, .task-dialog { width: min(480px, calc(100% - 32px)); max-height: min(90vh, 760px); overflow: auto; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); box-shadow: 0 18px 60px #172b4d33; }
+.column-dialog::backdrop, .task-dialog::backdrop { background: #172b4d66; }
+.column-dialog-form, .task-edit-form { display: grid; gap: 14px; padding: 22px; }
+.column-dialog-form h2, .task-edit-form h2 { margin: 0; }
+.column-dialog-form label, .task-edit-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.task-edit-form textarea { min-height: 100px; resize: vertical; }
 .column-dialog-description { margin: 0; color: var(--muted); line-height: 1.5; }
 .column-delete-options[hidden], .column-name-field[hidden], .column-dialog-error[hidden] { display: none; }
-.column-dialog-error { margin: 0; color: #991b1b; font-size: 13px; }
+.column-dialog-error, .task-dialog-error { margin: 0; color: #991b1b; font-size: 13px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .button-danger { background: #a33232; }
 .button-danger:hover { background: #842626; }

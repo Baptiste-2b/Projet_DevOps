@@ -101,6 +101,62 @@ document.querySelectorAll('[data-column-action]').forEach(button => {
     });
 });
 
+const taskDialog = document.querySelector('#task-dialog');
+const taskEditForm = document.querySelector('#task-edit-form');
+const taskDialogError = document.querySelector('.task-dialog-error');
+const saveTaskButton = document.querySelector('[data-save-task]');
+let editingTaskId = null;
+
+document.querySelectorAll('[data-edit-task]').forEach(button => {
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+            const task = await requestApi('GET', `/api/tasks/${button.dataset.editTask}`);
+            editingTaskId = task.id;
+            document.querySelector('#task-title').value = task.title;
+            document.querySelector('#task-description').value = task.description || '';
+            document.querySelector('#task-column').value = String(task.column_id);
+            document.querySelector('#task-priority').value = task.priority;
+
+            const assigneeIds = new Set(task.assignees.map(assignee => String(assignee.id)));
+            document.querySelectorAll('#task-assignees option').forEach(option => {
+                option.selected = assigneeIds.has(option.value);
+            });
+            taskDialogError.hidden = true;
+            taskDialog.showModal();
+        } catch (error) {
+            window.alert(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    });
+});
+
+document.querySelector('[data-close-task-dialog]')?.addEventListener('click', () => taskDialog.close());
+
+taskEditForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    taskDialogError.hidden = true;
+    saveTaskButton.disabled = true;
+    const assigneeIds = Array.from(document.querySelector('#task-assignees').selectedOptions, option => Number(option.value));
+
+    try {
+        await requestApi('PATCH', `/api/tasks/${editingTaskId}`, {
+            title: document.querySelector('#task-title').value.trim(),
+            description: document.querySelector('#task-description').value.trim() || null,
+            column_id: Number(document.querySelector('#task-column').value),
+            priority: document.querySelector('#task-priority').value,
+            assignee_ids: assigneeIds
+        });
+        window.location.reload();
+    } catch (error) {
+        taskDialogError.textContent = error.message;
+        taskDialogError.hidden = false;
+    } finally {
+        saveTaskButton.disabled = false;
+    }
+});
+
 document.querySelector('[data-close-column-dialog]')?.addEventListener('click', () => columnDialog.close());
 
 columnForm?.addEventListener('submit', async event => {

@@ -60,6 +60,9 @@
                             <span class="badge">Assignée à <?= h($task['assignee_name'] ?: 'personne') ?></span>
                             <span>Créée par <?= h($task['creator_name'] ?: 'Ancien compte') ?></span>
                         </div>
+                        <div class="task-card-actions">
+                            <button class="task-edit-button" type="button" data-edit-task="<?= (int) $task['id'] ?>">Modifier</button>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>
@@ -84,6 +87,49 @@
         <div class="dialog-actions">
             <button class="button button-secondary" type="button" data-close-column-dialog>Annuler</button>
             <button class="button" type="submit" data-column-submit>Créer la colonne</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="task-dialog" id="task-dialog" aria-labelledby="task-dialog-title">
+    <form class="task-edit-form" id="task-edit-form">
+        <h2 id="task-dialog-title">Modifier la tâche</h2>
+        <div>
+            <label for="task-title">Titre</label>
+            <input id="task-title" name="title" type="text" maxlength="255" required>
+        </div>
+        <div>
+            <label for="task-description">Description</label>
+            <textarea id="task-description" name="description" maxlength="5000" rows="4"></textarea>
+        </div>
+        <div>
+            <label for="task-column">Colonne</label>
+            <select id="task-column" name="column_id" required>
+                <?php foreach ($columns as $columnId => $columnName): ?>
+                    <option value="<?= h($columnId) ?>"><?= h($columnName) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div>
+            <label for="task-priority">Importance</label>
+            <select id="task-priority" name="priority" required>
+                <?php foreach ($priorities as $priority => $priorityLabel): ?>
+                    <option value="<?= h($priority) ?>"><?= h($priorityLabel) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div>
+            <label for="task-assignees">Personnes assignées</label>
+            <select id="task-assignees" name="assignee_ids[]" multiple size="4">
+                <?php foreach ($users as $user): ?>
+                    <option value="<?= (int) $user['id'] ?>"><?= h($user['name']) ?> (<?= h($user['email']) ?>)</option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <p class="task-dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+            <button class="button button-secondary" type="button" data-close-task-dialog>Annuler</button>
+            <button class="button" type="submit" data-save-task>Enregistrer</button>
         </div>
     </form>
 </dialog>
