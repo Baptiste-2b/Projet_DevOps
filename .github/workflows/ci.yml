@@ -29,6 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Valide docker-compose.yml
-        run: docker compose config -q
+        run: DB_PASSWORD=ci docker compose -f docker-compose.yml config -q
       - name: Construit l'image
         run: docker build -t projet-devops:${{ github.sha }} .

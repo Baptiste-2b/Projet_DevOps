@@ -1,2 +1,28 @@
-FROM php:8.2-apache
-RUN docker-php-ext-install pdo pdo_mysql
+# Image de l'application : PHP 8.3 + Apache, exécutée SANS root.
+FROM php:8.3-apache
+
+# Extension MariaDB/MySQL, php.ini de production, Apache sur le port 8080
+# (un utilisateur non-root ne peut pas écouter sur le port 80).
+RUN docker-php-ext-install pdo_mysql \
+ && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && sed -ri 's/^expose_php = On/expose_php = Off/' "$PHP_INI_DIR/php.ini" \
+ && sed -ri 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
+ && sed -ri 's/<VirtualHost \*:80>/<VirtualHost *:8080>/' /etc/apache2/sites-available/000-default.conf \
+ && chown -R www-data:www-data /var/run/apache2 /var/lock/apache2 /var/log/apache2
+
+# « zz- » : chargée après security.conf pour pouvoir la surcharger
+COPY docker/apache.conf /etc/apache2/conf-enabled/zz-app.conf
+
+# Le code appartient à root : l'utilisateur www-data peut le lire, pas le modifier.
+COPY src/ /var/www/html/
+
+# Version affichée par /health et dans l'en-tête. Déclarée après le code
+# pour que changer de version n'invalide pas le cache des couches précédentes.
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
+USER www-data
+EXPOSE 8080
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+  CMD curl -fsS http://localhost:8080/health || exit 1
