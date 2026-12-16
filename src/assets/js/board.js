@@ -1,6 +1,133 @@
 // Glisser-déposer des cartes entre les colonnes du tableau Kanban.
 const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
+const columnDialog = document.querySelector('#column-dialog');
+const columnForm = document.querySelector('#column-form');
+const columnName = document.querySelector('#column-name');
+const columnNameField = document.querySelector('.column-name-field');
+const deleteOptions = document.querySelector('.column-delete-options');
+const moveTarget = document.querySelector('#column-move-target');
+const dialogTitle = document.querySelector('#column-dialog-title');
+const dialogDescription = document.querySelector('#column-dialog-description');
+const dialogSubmit = document.querySelector('[data-column-submit]');
+const dialogError = document.querySelector('.column-dialog-error');
+let columnDialogState = null;
+
+async function requestApi(method, url, body) {
+    const response = await fetch(url, {
+        method,
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    const result = await response.json();
+    if (response.status === 401) {
+        window.location.href = '/login';
+        throw new Error('Vous devez être connecté.');
+    }
+    if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Une erreur est survenue.');
+    }
+    return result.data;
+}
+
+function openColumnDialog(mode, column = null) {
+    columnDialogState = column ? {
+        mode,
+        id: column.dataset.status,
+        name: column.dataset.name,
+        position: Number(column.dataset.position),
+        taskCount: Number(column.dataset.taskCount)
+    } : { mode };
+
+    dialogError.hidden = true;
+    dialogError.textContent = '';
+    columnForm.reset();
+    columnNameField.hidden = mode === 'delete';
+    columnName.required = mode !== 'delete';
+    deleteOptions.hidden = mode !== 'delete' || columnDialogState.taskCount === 0;
+
+    if (mode === 'create') {
+        dialogTitle.textContent = 'Ajouter une colonne';
+        dialogDescription.textContent = 'La nouvelle colonne sera ajoutée à droite du tableau.';
+        dialogSubmit.textContent = 'Créer la colonne';
+    } else if (mode === 'rename') {
+        dialogTitle.textContent = 'Renommer la colonne';
+        dialogDescription.textContent = '';
+        dialogSubmit.textContent = 'Enregistrer';
+        columnName.value = columnDialogState.name;
+    } else {
+        dialogTitle.textContent = `Supprimer « ${columnDialogState.name} » ?`;
+        dialogDescription.textContent = columnDialogState.taskCount > 0
+            ? `${columnDialogState.taskCount} tâche(s) seront déplacées vers la colonne choisie.`
+            : 'Cette colonne sera supprimée du tableau.';
+        dialogSubmit.textContent = 'Supprimer';
+        dialogSubmit.classList.add('button-danger');
+        moveTarget.replaceChildren();
+        document.querySelectorAll('.column').forEach(otherColumn => {
+            if (otherColumn === column) return;
+            const option = document.createElement('option');
+            option.value = otherColumn.dataset.status;
+            option.textContent = otherColumn.dataset.name;
+            moveTarget.append(option);
+        });
+    }
+
+    if (mode !== 'delete') dialogSubmit.classList.remove('button-danger');
+    columnDialog.showModal();
+    if (mode !== 'delete') columnName.focus();
+}
+
+document.querySelector('[data-add-column]')?.addEventListener('click', () => openColumnDialog('create'));
+
+document.querySelectorAll('[data-column-action]').forEach(button => {
+    button.addEventListener('click', async () => {
+        const column = button.closest('.column');
+        const action = button.dataset.columnAction;
+        if (action === 'rename' || action === 'delete') {
+            openColumnDialog(action, column);
+            return;
+        }
+
+        const position = Number(column.dataset.position) + (action === 'move-left' ? -1 : 1);
+        try {
+            await requestApi('PATCH', `/api/columns/${column.dataset.status}`, { position });
+            window.location.reload();
+        } catch (error) {
+            window.alert(error.message);
+        }
+    });
+});
+
+document.querySelector('[data-close-column-dialog]')?.addEventListener('click', () => columnDialog.close());
+
+columnForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    dialogError.hidden = true;
+    dialogSubmit.disabled = true;
+
+    try {
+        if (columnDialogState.mode === 'create') {
+            await requestApi('POST', '/api/columns', { name: columnName.value.trim() });
+        } else if (columnDialogState.mode === 'rename') {
+            await requestApi('PATCH', `/api/columns/${columnDialogState.id}`, { name: columnName.value.trim() });
+        } else {
+            const body = columnDialogState.taskCount > 0
+                ? { move_tasks_to: Number(moveTarget.value) }
+                : undefined;
+            await requestApi('DELETE', `/api/columns/${columnDialogState.id}`, body);
+        }
+        window.location.reload();
+    } catch (error) {
+        dialogError.textContent = error.message;
+        dialogError.hidden = false;
+    } finally {
+        dialogSubmit.disabled = false;
+    }
+});
+
 document.querySelectorAll('.task-card').forEach(card => {
     card.addEventListener('dragstart', () => card.classList.add('dragging'));
     card.addEventListener('dragend', () => card.classList.remove('dragging'));

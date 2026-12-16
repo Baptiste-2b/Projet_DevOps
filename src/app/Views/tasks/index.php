@@ -12,6 +12,7 @@
         <h1>Backlog de l’équipe</h1>
         <p class="subtitle">Créez des tâches, attribuez-les et faites-les avancer dans le Kanban.</p>
     </div>
+    <button class="button" type="button" data-add-column>+ Ajouter une colonne</button>
 </div>
 
 <section class="panel create-panel">
@@ -33,9 +34,18 @@
 </section>
 
 <section class="kanban-board" aria-label="Backlog Kanban">
+    <?php $columnPosition = 0; ?>
     <?php foreach ($columns as $status => $label): ?>
-        <div class="column" data-status="<?= h($status) ?>">
-            <h2><?= h($label) ?><span class="count"><?= count($tasks[$status]) ?></span></h2>
+        <div class="column" data-status="<?= h($status) ?>" data-position="<?= $columnPosition ?>" data-name="<?= h($label) ?>" data-task-count="<?= count($tasks[$status]) ?>">
+            <div class="column-header">
+                <h2><?= h($label) ?><span class="count"><?= count($tasks[$status]) ?></span></h2>
+                <div class="column-actions" aria-label="Actions pour <?= h($label) ?>">
+                    <button class="column-action" type="button" data-column-action="move-left" aria-label="Déplacer <?= h($label) ?> vers la gauche" title="Déplacer à gauche" <?= $columnPosition === 0 ? 'disabled' : '' ?>>Avant</button>
+                    <button class="column-action" type="button" data-column-action="move-right" aria-label="Déplacer <?= h($label) ?> vers la droite" title="Déplacer à droite" <?= $columnPosition === count($columns) - 1 ? 'disabled' : '' ?>>Après</button>
+                    <button class="column-action" type="button" data-column-action="rename" aria-label="Renommer <?= h($label) ?>">Renommer</button>
+                    <button class="column-action column-action-danger" type="button" data-column-action="delete" aria-label="Supprimer <?= h($label) ?>" <?= count($columns) <= 1 ? 'disabled' : '' ?>>Supprimer</button>
+                </div>
+            </div>
             <div class="task-list">
                 <?php if (!$tasks[$status]): ?>
                     <p class="empty">Aucune tâche pour le moment</p>
@@ -54,5 +64,26 @@
                 <?php endforeach; ?>
             </div>
         </div>
+        <?php $columnPosition++; ?>
     <?php endforeach; ?>
 </section>
+
+<dialog class="column-dialog" id="column-dialog" aria-labelledby="column-dialog-title">
+    <form class="column-dialog-form" id="column-form">
+        <h2 id="column-dialog-title">Ajouter une colonne</h2>
+        <p class="column-dialog-description" id="column-dialog-description"></p>
+        <div class="column-name-field">
+            <label for="column-name">Nom de la colonne</label>
+            <input id="column-name" name="name" type="text" maxlength="80" required>
+        </div>
+        <div class="column-delete-options" hidden>
+            <label for="column-move-target">Déplacer les tâches vers</label>
+            <select id="column-move-target" name="move_tasks_to"></select>
+        </div>
+        <p class="column-dialog-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+            <button class="button button-secondary" type="button" data-close-column-dialog>Annuler</button>
+            <button class="button" type="submit" data-column-submit>Créer la colonne</button>
+        </div>
+    </form>
+</dialog>
