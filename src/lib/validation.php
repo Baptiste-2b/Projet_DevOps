@@ -6,7 +6,7 @@ declare(strict_types=1);
  * elles sont testées par PHPUnit (tests/ValidationTest.php).
  */
 
-const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MIN_LENGTH = 4;
 const TASK_STATUSES = ['todo', 'in_progress', 'done'];
 
 /** Renvoie le message d'erreur à afficher, ou null si l'inscription est valide. */
