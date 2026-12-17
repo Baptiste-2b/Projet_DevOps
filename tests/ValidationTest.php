@@ -10,12 +10,12 @@ final class ValidationTest extends TestCase
 {
     public function testInscriptionValideAcceptee(): void
     {
-        $this->assertNull(validateRegistration('Alice', 'alice@example.com', 'motdepasse', 'motdepasse'));
+        $this->assertNull(validateRegistration('Alice', 'alice@example.com', 'motdepasse-solide', 'motdepasse-solide'));
     }
 
     public function testMotDePasseTropCourtRefuse(): void
     {
-        // 7 caractères : doit être refusé tant que la politique impose 8 caractères minimum.
+        // 7 caractères : doit être refusé tant que la politique impose au moins 8 caractères.
         $erreur = validateRegistration('Alice', 'alice@example.com', 'abc1234', 'abc1234');
         $this->assertNotNull($erreur, 'Un mot de passe de 7 caractères ne doit pas être accepté.');
         $this->assertStringContainsString('au moins', $erreur);
@@ -25,14 +25,14 @@ final class ValidationTest extends TestCase
     {
         $this->assertSame(
             'Les mots de passe ne correspondent pas.',
-            validateRegistration('Alice', 'alice@example.com', 'motdepasse', 'motdepasse2')
+            validateRegistration('Alice', 'alice@example.com', 'motdepasse-solide', 'motdepasse-solide2')
         );
     }
 
     #[DataProvider('identitesInvalides')]
     public function testNomOuEmailInvalideRefuse(string $nom, string $email): void
     {
-        $this->assertNotNull(validateRegistration($nom, $email, 'motdepasse', 'motdepasse'));
+        $this->assertNotNull(validateRegistration($nom, $email, 'motdepasse-solide', 'motdepasse-solide'));
     }
 
     public static function identitesInvalides(): array

@@ -18,7 +18,7 @@ La démo modifie vraiment `main`. Après une répétition, les valeurs de dépar
 | Version en prod au départ = « version précédente » (étape 4) | v2.0.0 | v2.1.0 |
 | Nouvelle version publiée en fin de démo | v2.1.0 | v2.2.0 |
 
-Les étapes ci-dessous utilisent la colonne **Soutenance**. En répétition, remplacez 10 → 8, 12 → 10, v2.1.0 → v2.0.0 et v2.2.0 → v2.1.0. Ne revenez jamais avant `v2.0.0` : le schéma de la base a changé en v2 et le déploiement le refuse (voir `docs/questions.md`). Ne revenez jamais avant `v2.0.0` : le schéma de la base a changé en v2 (voir `docs/questions.md`), et le déploiement le refuse.
+Les étapes ci-dessous utilisent la colonne **Soutenance**. En répétition, remplacez 10 → 8, 12 → 10, v2.1.0 → v2.0.0 et v2.2.0 → v2.1.0. Ne revenez jamais avant `v2.0.0` : le schéma de la base a changé en v2 et le déploiement le refuse (voir `docs/questions.md`).
 
 ## Préparation (30 min avant)
 
